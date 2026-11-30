@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lockout Clock — Display</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@500&family=DM+Sans:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lc.css">
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+  #box { position: fixed; inset: 0; }
+  body.preview { background: #2a3440 repeating-linear-gradient(45deg, #2a3440 0 20px, #26303b 20px 40px); }
+  .guide { position: absolute; left: 0; right: 0; bottom: 60px; height: 120px; border: 3px dashed #fbcc7a88; color: #fbcc7aaa;
+    font: 500 22px 'DM Mono', monospace; display: flex; align-items: center; padding-left: 40px; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<div id="box"><div class="lc-stage" id="stage"></div></div>
+<script src="voices.js"></script>
+<script src="lc.js"></script>
+<script>
+  const params = new URLSearchParams(location.search);
+  const preview = params.has('preview');
+  const room = (params.get('room') || 'lockout').trim();
+  const stage = document.getElementById('stage');
+  if (preview) { document.body.classList.add('preview'); }
+  const disp = LC.mountDisplay(stage, { muted: preview || params.has('mute') });
+  if (preview) stage.insertAdjacentHTML('afterbegin', '<div class="guide">TITLE BAR (guide · preview only)</div>');
+  LC.fitStage(stage, document.getElementById('box'));
+  // a fresh display with nothing on the relay yet still shows a working clock
+  disp.apply({ ...LC.DEFAULT, seq: 1 });
+  LC.subscribe(LC.hubOf(params), room, disp.apply);
+  window.LCD = disp;
+</script>
+</body>
+</html>
