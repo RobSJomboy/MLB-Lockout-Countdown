@@ -121,13 +121,8 @@
   </div>
 
   <div class="card">
-    <h2>Words</h2>
+    <h2>Header</h2>
     <div class="row"><div><label>Header before</label><input type="text" id="label"></div><div><label>Header after</label><input type="text" id="lockedLabel"></div></div>
-    <label>Status lines — before midnight (one per line)</label><textarea id="linesBefore"></textarea>
-    <label>Status lines — after the lockout</label><textarea id="linesAfter"></textarea>
-    <label>Rotate every <span class="val" id="rotateSecv"></span></label><input type="range" id="rotateSec" min="3" max="30" step="1">
-    <label>Pin one line (overrides rotation)</label>
-    <div class="row"><input type="text" id="pinned" placeholder="Type, Enter to pin"><button id="unpin" style="flex:0 0 auto">Unpin</button></div>
   </div>
 </div>
 
@@ -137,7 +132,7 @@
 
   <div class="card rundown" style="margin-top:14px">
     <h2>Run of show — “Lockout Eve” 🔒</h2>
-    <p style="color:var(--mut);margin:0 0 10px">Light in tone, deep in substance. Nobody's the villain — the bit is the panic, not the people. Pin buttons drop a line under the clock.</p>
+    <p style="color:var(--mut);margin:0 0 10px">Light in tone, deep in substance. Nobody's the villain — the bit is the panic, not the people.</p>
     <ol id="rundown"></ol>
   </div>
 </div>
@@ -149,7 +144,7 @@
 const params = new URLSearchParams(location.search);
 const HUB = LC.hubOf(params);
 const $ = id => document.getElementById(id);
-const KEY = 'mlb-lockout-control-v1';
+const KEY = 'mlb-lockout-control-v2';
 
 let S;
 try { S = { ...LC.DEFAULT, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { S = { ...LC.DEFAULT }; }
@@ -183,8 +178,7 @@ const RUNDOWN = [
 
 function buildRundown() {
   $('rundown').innerHTML = RUNDOWN.map((r, i) => `<li><b>${LC.esc(r.t)}</b><p>${LC.esc(r.p)}</p>
-    <div class="pins">${r.pins.map((p, j) => `<button data-pin="${i}:${j}">📌 ${LC.esc(p)}</button>`).join('')}</div></li>`).join('');
-  $('rundown').onclick = e => { const b = e.target.closest('[data-pin]'); if (!b) return; const [i, j] = b.dataset.pin.split(':'); S.pinned = RUNDOWN[i].pins[j]; $('pinned').value = S.pinned; changed(); };
+</li>`).join('');
 }
 
 // ── monitor + transport ───────────────────────────────────────────────
@@ -243,17 +237,14 @@ document.addEventListener('keydown', e => {
 $('voice').innerHTML = LC.VOICES.map(([v, n]) => `<option value="${v}">${LC.esc(n)}</option>`).join('');
 const plain = ['label', 'lockedLabel', 'voice', 'siren', 'audioOn', 'script'];
 plain.forEach(k => $(k).addEventListener('input', () => { S[k] = $(k).value; changed(); }));
-['x', 'y', 'scale', 'volume', 'rotateSec'].forEach(k => $(k).addEventListener('input', () => { S[k] = +$(k).value; changed(); }));
+['x', 'y', 'scale', 'volume'].forEach(k => $(k).addEventListener('input', () => { S[k] = +$(k).value; changed(); }));
 ['autoFire', 'finalBeeps', 'show'].forEach(k => $(k).addEventListener('change', () => { S[k] = $(k).checked; changed(true); }));
-['linesBefore', 'linesAfter'].forEach(k => $(k).addEventListener('input', () => { S[k] = $(k).value.split('\n').map(s => s.trim()).filter(Boolean); changed(); }));
 document.querySelectorAll('[name=mode]').forEach(r => r.addEventListener('change', () => { S.mode = r.value; changed(true); }));
 $('target').addEventListener('change', () => { const v = $('target').value; if (v) { S.target = LC.etToMs(v); changed(true); } });
 $('resetTarget').onclick = () => { S.target = LC.TARGET_DEFAULT; S.mode = 'auto'; changed(true); };
 $('test15').onclick = () => { S.target = Date.now() + 15000; S.mode = 'auto'; changed(true); };
 $('test70').onclick = () => { S.target = Date.now() + 70000; S.mode = 'auto'; changed(true); };
 $('resetScript').onclick = () => { S.script = LC.SCRIPT_DEFAULT; changed(); };
-$('pinned').addEventListener('keydown', e => { if (e.key === 'Enter') { S.pinned = $('pinned').value.trim(); changed(true); } });
-$('unpin').onclick = () => { S.pinned = ''; $('pinned').value = ''; changed(true); };
 $('room').addEventListener('change', () => { room = $('room').value.trim() || 'lockout'; $('room').value = room; save(); loadMonitor(); lastSig = ''; push(true); });
 $('copyUrl').onclick = async () => { try { await navigator.clipboard.writeText(displayUrl(false)); setStatus('OBS URL copied', 'ok'); } catch { prompt('OBS Browser Source URL', displayUrl(false)); } };
 $('openDisp').onclick = () => window.open(displayUrl(false), 'lockout-display', 'width=960,height=560');
@@ -262,14 +253,12 @@ function syncUi() {
   const act = document.activeElement;
   const setv = (id, v) => { if ($(id) !== act) $(id).value = v; };
   plain.forEach(k => setv(k, S[k]));
-  ['x', 'y', 'scale', 'volume', 'rotateSec'].forEach(k => setv(k, S[k]));
+  ['x', 'y', 'scale', 'volume'].forEach(k => setv(k, S[k]));
   $('xv').textContent = S.x + 'px'; $('yv').textContent = S.y + 'px'; $('scalev').textContent = Math.round(S.scale * 100) + '%';
-  $('volumev').textContent = Math.round(S.volume * 100) + '%'; $('rotateSecv').textContent = S.rotateSec + 's';
+  $('volumev').textContent = Math.round(S.volume * 100) + '%';
   ['autoFire', 'finalBeeps', 'show'].forEach(k => $(k).checked = !!S[k]);
-  setv('linesBefore', S.linesBefore.join('\n')); setv('linesAfter', S.linesAfter.join('\n'));
   document.querySelectorAll('[name=mode]').forEach(r => r.checked = r.value === S.mode);
   setv('target', LC.msToEt(S.target));
-  if ($('pinned') !== act) $('pinned').value = S.pinned || '';
   $('voiceWarn').classList.toggle('on', S.voice.startsWith('rec:') && S.script.trim() !== LC.SCRIPT_DEFAULT);
 }
 

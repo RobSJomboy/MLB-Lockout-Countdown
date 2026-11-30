@@ -12,38 +12,13 @@ window.LC = (() => {
   const TARGET_DEFAULT = Date.parse('2026-12-02T00:00:00-05:00');
   const SCRIPT_DEFAULT = 'Warning! Warning! Major League Baseball is officially in a lock out. Please do not panic. Warning! Warning!';
 
-  const LINES_BEFORE = [
-    'Free agency: please hold, your call is important to us',
-    'Hot stove currently set to "simmer"',
-    'Negotiators spotted near a whiteboard. Developing.',
-    'Reminder: a lockout cancels zero games tonight',
-    'Both sides agree they love baseball. Details TBD.',
-    'Please keep your arms and contracts inside the vehicle',
-    'Stay calm. Hydrate. Refresh responsibly.',
-    'Last call for signings — doors lock at midnight ET',
-  ];
-  const LINES_AFTER = [
-    'Free agency is closed. Please exit through the gift shop.',
-    'Transactions frozen. So is the hot stove.',
-    'Players and teams can\'t talk. Awkward.',
-    'No games cancelled. Breathe in. Breathe out.',
-    'Remain seated. Snacks are permitted.',
-    'Coping tip: learn cricket',
-    'The Warehouse Games don\'t need a CBA',
-    'Pitchers & catchers report in February (fingers crossed)',
-  ];
-
   const DEFAULT = {
     target: TARGET_DEFAULT,
     mode: 'auto',           // auto = countdown then "locked out for"; deal = all clear
     show: true,
-    x: 60, y: 210, scale: 1,  // left edge / distance from bottom of frame (sits above the title bar)
+    x: 60, y: 210, scale: 0.72,  // left edge / distance from bottom of frame (sits above the title bar)
     label: 'LOCKOUT CLOCK',
     lockedLabel: 'LOCKED OUT FOR',
-    linesBefore: LINES_BEFORE,
-    linesAfter: LINES_AFTER,
-    rotateSec: 8,
-    pinned: '',
     autoFire: true,
     finalBeeps: true,
     voice: 'rec:fred',
@@ -212,8 +187,6 @@ window.LC = (() => {
           <div class="u"><b data-k="s">00</b><i>SEC</i></div>
         </div>
         <div class="lc-deal">BASEBALL IS SAVED</div>
-        <div class="lc-status"><span></span></div>
-        <div class="lc-foot"></div>
         <div class="lc-stamp">DO NOT<br>PANIC</div>
       </div>
       <div class="lc-alarm">
@@ -232,12 +205,11 @@ window.LC = (() => {
     const alarmEl = root.querySelector('.lc-alarm');
     const unmute = root.querySelector('.lc-unmute');
     const dig = Object.fromEntries([...root.querySelectorAll('.lc-digits b')].map(b => [b.dataset.k, b]));
-    const statusSpan = root.querySelector('.lc-status span');
-    const labelEl = root.querySelector('.lc-label'), footEl = root.querySelector('.lc-foot');
+    const labelEl = root.querySelector('.lc-label');
     const audio = createAudio();
     const alarm = createAlarm({ audio, onVisual: k => { alarmEl.dataset.kind = k || ''; alarmEl.classList.toggle('on', !!k); } });
 
-    let s = { ...DEFAULT }, lastAlarm = null, prevRemain = null, prevTarget = null, lastLine = null, lastSec = null, booted = false;
+    let s = { ...DEFAULT }, lastAlarm = null, prevRemain = null, prevTarget = null, lastSec = null, booted = false;
     const playsAudio = () => !muted && (s.audioOn === 'display' || s.audioOn === 'both');
 
     if (!muted && !window.obsstudio) {
@@ -263,7 +235,7 @@ window.LC = (() => {
         else if (!booted && Date.now() - a.at < 8000) alarm.fire(a.kind, s, playsAudio());
       }
       booted = true;
-      lastLine = null; tick();
+      tick();
     }
 
     function tick() {
@@ -278,10 +250,8 @@ window.LC = (() => {
       card.classList.toggle('final', !deal && !locked && remain < 60e3);
       card.classList.toggle('ten', !deal && !locked && remain < 10.5e3);
       labelEl.textContent = deal ? '✓ ALL CLEAR ✓' : `⚠ ${locked ? s.lockedLabel : s.label} ⚠`;
-      footEl.textContent = deal ? 'PLAY BALL (EVENTUALLY)' : (locked ? 'SINCE ' : 'DOORS LOCK ') + prettyEt(s.target);
-      // the last ten seconds: pop the digits every second, beep
+      // the last ten seconds: beep
       if (!deal && !locked && remain < 10.5e3 && t.s !== lastSec) {
-        card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
         if (s.finalBeeps && playsAudio() && remain > 0) audio.pip(false);
       }
       lastSec = t.s;
@@ -289,14 +259,6 @@ window.LC = (() => {
       // (only a real tick across zero — not the target being moved into the past)
       if (prevRemain !== null && prevTarget === s.target && prevRemain > 0 && remain <= 0 && !deal && s.autoFire) alarm.fire('full', s, playsAudio());
       prevRemain = remain; prevTarget = s.target;
-      // rotating status line — derived from the clock, never sent over the wire
-      const list = (locked ? s.linesAfter : s.linesBefore).filter(Boolean);
-      const line = deal ? 'Everybody hug it out' : (s.pinned || list[Math.floor(now / 1000 / Math.max(2, s.rotateSec)) % Math.max(1, list.length)] || '');
-      if (line !== lastLine) {
-        lastLine = line;
-        statusSpan.classList.remove('in'); void statusSpan.offsetWidth;
-        statusSpan.textContent = line; statusSpan.classList.add('in');
-      }
     }
     setInterval(tick, 200); tick();
     return { apply, alarm, audio, get state() { return s; } };
