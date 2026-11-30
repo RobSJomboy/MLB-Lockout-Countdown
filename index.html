@@ -34,6 +34,8 @@
   .big:active { transform: translateY(4px); box-shadow: 0 2px 0 #6b0a04; }
   .btn-g { background: #0f3a24; border-color: #1f7a48; }
   .btn-x { background: #2b1414; }
+  .btn-x.live { background: var(--red); border-color: #fff; color: #fff; font-weight: 700; animation: stopPulse .8s steps(2) infinite; }
+  @keyframes stopPulse { 50% { background: #8f0f08; } }
   .monitor { position: relative; aspect-ratio: 16/9; width: 100%; background: #000; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
   .monitor iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   .readout { display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; margin: 10px 0 0; }
@@ -78,6 +80,7 @@
     </div>
     <label class="chk"><input type="checkbox" id="autoFire"> Fire the full alarm automatically at 0:00</label>
     <label class="chk"><input type="checkbox" id="finalBeeps"> Beep each of the last 10 seconds</label>
+    <div class="pinned-now">The siren keeps going until you hit Stop.</div>
     <div class="pinned-now">Keys: <kbd>A</kbd> alarm · <kbd>S</kbd> siren · <kbd>Esc</kbd> stop · <kbd>H</kbd> show/hide clock</div>
   </div>
 
@@ -218,6 +221,9 @@ function fire(kind) {
   S.alarm = { id: Date.now() + '-' + Math.random().toString(36).slice(2, 6), at: Date.now(), kind };
   changed(true);
   if (controlPlays() || kind === 'stop') localAlarm.fire(kind, S, controlPlays());
+  const live = kind === 'full' || kind === 'siren';
+  $('fireStop').classList.toggle('live', live);
+  $('fireStop').textContent = live ? '■ STOP THE SIREN' : '■ Stop';
 }
 $('fireFull').onclick = () => fire('full');
 $('fireSiren').onclick = () => fire('siren');
@@ -269,7 +275,10 @@ setInterval(() => {
   $('ro').textContent = deal ? 'DEAL REACHED 🎉' : `${r <= 0 ? '+' : ''}${t.d}d ${LC.pad(t.h)}:${LC.pad(t.m)}:${LC.pad(t.s)}`;
   $('ro').style.color = deal ? 'var(--green)' : r <= 0 ? '#ffb020' : 'var(--red)';
   $('roSub').textContent = deal ? '' : (r <= 0 ? 'LOCKED OUT SINCE ' : 'UNTIL ') + LC.prettyEt(S.target);
-  if (prev !== null && prevT === S.target && prev > 0 && r <= 0 && !deal && S.autoFire && controlPlays()) localAlarm.fire('full', S, true);
+  if (prev !== null && prevT === S.target && prev > 0 && r <= 0 && !deal && S.autoFire) {
+    if (controlPlays()) localAlarm.fire('full', S, true);
+    $('fireStop').classList.add('live'); $('fireStop').textContent = '■ STOP THE SIREN';
+  }
   prev = r; prevT = S.target;
 }, 250);
 

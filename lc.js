@@ -61,9 +61,9 @@ window.LC = (() => {
 
   // ── audio engine ───────────────────────────────────────────────────────
   function createAudio() {
-    let ctx = null, master = null;
+    let ctx = null, master = null, meter = null;
     const ensure = () => {
-      if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.connect(ctx.destination); }
+      if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.connect(ctx.destination); meter = ctx.createAnalyser(); master.connect(meter); }
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
       return ctx;
     };
@@ -71,36 +71,41 @@ window.LC = (() => {
       volume: 0.8,
       get locked() { return !ctx || ctx.state !== 'running'; },
       unlock() { ensure(); },
+      level() { if (!meter) return 0; const d = new Float32Array(meter.fftSize); meter.getFloatTimeDomainData(d); return Math.sqrt(d.reduce((a, x) => a + x * x, 0) / d.length); },
+      // runs until stop() — scheduled ahead in 90s chunks and topped up, so it never runs out
       siren(style = 'wail') {
         const c = ensure(), t0 = c.currentTime + 0.02;
         const out = c.createGain(); out.gain.value = 0; out.connect(master);
         out.gain.linearRampToValueAtTime(0.22 * api.volume, t0 + 0.15);
         const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.connect(out);
         const oscs = [];
-        const osc = (type, detune = 0) => { const o = c.createOscillator(); o.type = type; o.detune.value = detune; o.connect(lp); o.start(t0); oscs.push(o); return o; };
-        const SPAN = 60; // seconds of pre-scheduled siren; stop() cuts it
+        const osc = (type, detune = 0, dest = lp) => { const o = c.createOscillator(); o.type = type; o.detune.value = detune; o.connect(dest); o.start(t0); oscs.push(o); return o; };
+        let period, one;
         if (style === 'hilo') {
           const a = osc('square'), b = osc('triangle', 6);
-          for (let t = 0, i = 0; t < SPAN; t += 0.45, i++) { const f = i % 2 ? 770 : 960; a.frequency.setValueAtTime(f, t0 + t); b.frequency.setValueAtTime(f, t0 + t); }
+          period = 0.9;
+          one = T => [a, b].forEach(o => { o.frequency.setValueAtTime(960, T); o.frequency.setValueAtTime(770, T + 0.45); });
         } else if (style === 'klaxon') {
-          const a = osc('sawtooth'), b = osc('sawtooth', 14);
-          const g = c.createGain(); a.disconnect(); b.disconnect(); a.connect(g); b.connect(g); g.connect(lp);
-          for (let t = 0; t < SPAN; t += 0.9) {
-            [a, b].forEach(o => { o.frequency.setValueAtTime(170, t0 + t); o.frequency.exponentialRampToValueAtTime(420, t0 + t + 0.55); });
-            g.gain.setValueAtTime(0, t0 + t); g.gain.linearRampToValueAtTime(1, t0 + t + 0.05);
-            g.gain.setValueAtTime(1, t0 + t + 0.6); g.gain.linearRampToValueAtTime(0, t0 + t + 0.68);
-          }
+          const g = c.createGain(); g.gain.value = 0; g.connect(lp);
+          const a = osc('sawtooth', 0, g), b = osc('sawtooth', 14, g);
+          period = 0.9;
+          one = T => {
+            [a, b].forEach(o => { o.frequency.setValueAtTime(170, T); o.frequency.exponentialRampToValueAtTime(420, T + 0.55); });
+            g.gain.setValueAtTime(0, T); g.gain.linearRampToValueAtTime(1, T + 0.05);
+            g.gain.setValueAtTime(1, T + 0.6); g.gain.linearRampToValueAtTime(0, T + 0.68);
+          };
         } else { // wail
           const a = osc('sawtooth'), b = osc('sine', -8);
-          for (let t = 0; t < SPAN; t += 2.4) {
-            [a, b].forEach(o => { o.frequency.setValueAtTime(480, t0 + t); o.frequency.exponentialRampToValueAtTime(1350, t0 + t + 1.3); o.frequency.exponentialRampToValueAtTime(480, t0 + t + 2.4); });
-          }
+          period = 2.4;
+          one = T => [a, b].forEach(o => { o.frequency.setValueAtTime(480, T); o.frequency.exponentialRampToValueAtTime(1350, T + 1.3); o.frequency.exponentialRampToValueAtTime(480, T + 2.4); });
         }
-        let dead = false;
+        const sched = (from, to) => { let t = from; while (t < to) { one(t0 + t); t += period; } return t; };
+        let until = sched(0, 90), dead = false;
+        const topUp = setInterval(() => { if (!dead && until - (c.currentTime - t0) < 70) until = sched(until, until + 90); }, 5000);
         return {
           duck(level) { if (dead) return; const n = c.currentTime; out.gain.cancelScheduledValues(n); out.gain.setValueAtTime(out.gain.value, n); out.gain.linearRampToValueAtTime(0.22 * api.volume * level, n + 0.25); },
           stop(fade = 0.35) {
-            if (dead) return; dead = true; const n = c.currentTime;
+            if (dead) return; dead = true; clearInterval(topUp); const n = c.currentTime;
             out.gain.cancelScheduledValues(n); out.gain.setValueAtTime(out.gain.value, n); out.gain.linearRampToValueAtTime(0, n + fade);
             oscs.forEach(o => { try { o.stop(n + fade + 0.05); } catch {} });
           },
@@ -149,7 +154,8 @@ window.LC = (() => {
   function createAlarm({ audio, onVisual }) {
     let run = 0, siren = null, voice = null;
     const stopAll = () => { run++; siren && siren.stop(); voice && voice.stop(); siren = voice = null; onVisual(null); };
-    async function fire(kind, s, withAudio) {
+    // full + siren keep going (sound and picture) until a Stop. resume = rejoin a running alarm without replaying the voice.
+    async function fire(kind, s, withAudio, resume = false) {
       stopAll();
       if (kind === 'stop') return;
       const my = run;
@@ -157,19 +163,19 @@ window.LC = (() => {
       audio.volume = s.volume;
       onVisual(kind);
       if (kind === 'allclear') { withAudio && audio.chime(); await wait(6000); if (alive()) onVisual(null); return; }
-      if (!withAudio) { await wait(kind === 'siren' ? 5000 : 12500); if (alive()) onVisual(null); return; }
-      if (kind === 'siren') { siren = audio.siren(s.siren); await wait(5000); if (alive()) { siren.stop(); onVisual(null); } return; }
-      if (kind === 'voice') { voice = audio.voice(s.voice, s.script); await voice.done; if (alive()) onVisual(null); return; }
-      // full: siren → voice over a ducked siren → siren tail
+      if (kind === 'voice') {
+        if (!withAudio) { await wait(11000); if (alive()) onVisual(null); return; }
+        voice = audio.voice(s.voice, s.script); await voice.done; if (alive()) onVisual(null); return;
+      }
+      if (!withAudio) return;              // picture stays up until Stop
       siren = audio.siren(s.siren);
+      if (kind === 'siren' || resume) return;
+      // full: siren, then the voice over a ducked siren, then the siren back up — and it stays up
       await wait(2300); if (!alive()) return;
       siren.duck(0.14);
       voice = audio.voice(s.voice, s.script);
       await voice.done; if (!alive()) return;
       siren.duck(1);
-      await wait(2000); if (!alive()) return;
-      siren.stop(0.8); await wait(600);
-      if (alive()) onVisual(null);
     }
     return { fire, stop: stopAll };
   }
@@ -192,9 +198,11 @@ window.LC = (() => {
       <div class="lc-alarm">
         <div class="strobe"></div><div class="beam l"></div><div class="beam r"></div>
         <div class="plate">
-          <div class="w">WARNING! WARNING!</div>
-          <div class="m">MAJOR LEAGUE BASEBALL IS OFFICIALLY IN A LOCKOUT</div>
-          <div class="p">PLEASE DO NOT PANIC</div>
+          <div class="w">⚠ WARNING! WARNING!</div>
+          <div class="txt">
+            <div class="m">MAJOR LEAGUE BASEBALL IS OFFICIALLY IN A LOCKOUT</div>
+            <div class="p">PLEASE DO NOT PANIC</div>
+          </div>
         </div>
         <div class="clear">✓ ALL CLEAR — BASEBALL IS SAVED ✓</div>
       </div>
@@ -228,9 +236,12 @@ window.LC = (() => {
       const a = s.alarm;
       if (a && a.id !== lastAlarm) {
         lastAlarm = a.id;
-        // stored state replays on connect — only fire alarms that are actually fresh
-        if (booted && Date.now() - a.at < 20000) alarm.fire(a.kind, s, playsAudio());
-        else if (!booted && Date.now() - a.at < 8000) alarm.fire(a.kind, s, playsAudio());
+        const age = Date.now() - a.at;
+        if (a.kind === 'stop') alarm.stop();
+        // stored state replays on connect: fresh alarms fire normally; a refreshed source rejoins a
+        // siren that's still running (nobody has hit Stop) without replaying the voice
+        else if (age < (booted ? 20000 : 8000)) alarm.fire(a.kind, s, playsAudio());
+        else if (!booted && (a.kind === 'full' || a.kind === 'siren') && age < 30 * 60e3) alarm.fire(a.kind, s, playsAudio(), true);
       }
       booted = true;
       tick();
