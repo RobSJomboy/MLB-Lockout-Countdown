@@ -144,7 +144,7 @@
 const params = new URLSearchParams(location.search);
 const HUB = LC.hubOf(params);
 const $ = id => document.getElementById(id);
-const KEY = 'mlb-lockout-control-v2';
+const KEY = 'mlb-lockout-control-v3';
 
 let S;
 try { S = { ...LC.DEFAULT, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { S = { ...LC.DEFAULT }; }

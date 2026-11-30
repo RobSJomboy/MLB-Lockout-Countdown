@@ -25,7 +25,7 @@ window.LC = (() => {
     script: SCRIPT_DEFAULT,
     siren: 'wail',
     volume: 0.8,
-    audioOn: 'display',     // display | control | both
+    audioOn: 'both',        // display | control | both
     alarm: null,            // { id, at, kind: full|siren|voice|allclear|stop }
   };
 
@@ -191,8 +191,6 @@ window.LC = (() => {
       </div>
       <div class="lc-alarm">
         <div class="strobe"></div><div class="beam l"></div><div class="beam r"></div>
-        <div class="run top"><div>${'⚠ WARNING ⚠ WARNING '.repeat(14)}</div></div>
-        <div class="run bot"><div>${'⚠ DO NOT PANIC ⚠ REMAIN CALM '.repeat(12)}</div></div>
         <div class="plate">
           <div class="w">WARNING! WARNING!</div>
           <div class="m">MAJOR LEAGUE BASEBALL IS OFFICIALLY IN A LOCKOUT</div>

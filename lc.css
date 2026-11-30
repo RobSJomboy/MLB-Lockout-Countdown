@@ -96,29 +96,20 @@
   animation: lc-spin 1.1s linear infinite; mix-blend-mode: screen; }
 .lc-alarm .beam.l { left: -700px; }
 .lc-alarm .beam.r { right: -700px; animation-direction: reverse; }
-.lc-alarm .run { position: absolute; left: 0; right: 0; height: 74px; overflow: hidden; border-block: 6px solid var(--ink);
-  background: repeating-linear-gradient(-45deg, var(--hazard) 0 30px, #ffe55c 30px 60px); transform: translateY(-140%); transition: transform .45s cubic-bezier(.3,1.4,.5,1); }
-.lc-alarm .run.top { top: 0; }
-.lc-alarm .run.bot { bottom: 0; transform: translateY(140%); }
-.lc-alarm.on .run { transform: none; }
-.lc-alarm .run div { white-space: nowrap; font-family: 'Bebas Neue', sans-serif; font-size: 62px; line-height: 78px; color: var(--ink); animation: lc-marq 9s linear infinite; }
-.lc-alarm .run.bot div { animation-direction: reverse; }
-@keyframes lc-marq { to { transform: translateX(-50%); } }
 .lc-alarm .plate {
-  position: absolute; left: 50%; top: 170px; width: 1300px; transform: translate(-50%, 0) scale(0) rotate(-8deg);
-  background: var(--ink); border: 8px solid var(--hazard); border-radius: 18px; padding: 18px 30px 22px; text-align: center;
+  position: absolute; left: 50%; bottom: 70px; width: 1500px; transform: translate(-50%, 0) scale(0);
+  background: var(--ink); border: 8px solid var(--hazard); border-radius: 18px; padding: 12px 30px 16px; text-align: center;
   font-family: 'Bebas Neue', sans-serif; transition: transform .5s cubic-bezier(.3,1.6,.5,1);
   box-shadow: 0 0 0 10px var(--ink), 0 30px 80px rgba(0,0,0,.6);
 }
-.lc-alarm.on[data-kind="full"] .plate, .lc-alarm.on[data-kind="voice"] .plate { transform: translate(-50%, 0) scale(1) rotate(-2deg); animation: lc-plate 2.4s ease-in-out .5s infinite; }
-@keyframes lc-plate { 50% { rotate: 2deg; } }
-.lc-alarm .w { font-size: 120px; line-height: 1; color: var(--red); animation: lc-blink .5s steps(2) infinite; }
-.lc-alarm .m { font-size: 64px; line-height: 1.05; color: #fff; }
-.lc-alarm .p { display: inline-block; margin-top: 10px; font-size: 56px; line-height: 1; background: var(--hazard); color: var(--ink); padding: 6px 24px 2px; border-radius: 8px; animation: lc-calm 1.2s ease-in-out infinite; }
+.lc-alarm.on[data-kind="full"] .plate, .lc-alarm.on[data-kind="voice"] .plate { transform: translate(-50%, 0) scale(1); }
+.lc-alarm .w { font-size: 96px; line-height: 1; color: var(--red); animation: lc-blink .5s steps(2) infinite; }
+.lc-alarm .m { font-size: 56px; line-height: 1.05; color: #fff; }
+.lc-alarm .p { display: inline-block; margin-top: 8px; font-size: 46px; line-height: 1; background: var(--hazard); color: var(--ink); padding: 6px 24px 2px; border-radius: 8px; animation: lc-calm 1.2s ease-in-out infinite; }
 @keyframes lc-calm { 50% { transform: scale(1.08) rotate(-2deg); } }
-.lc-alarm .clear { position: absolute; left: 50%; top: 200px; transform: translate(-50%, 0) scale(0); background: var(--green); color: #fff; border: 8px solid #fff;
+.lc-alarm .clear { position: absolute; left: 50%; bottom: 90px; transform: translate(-50%, 0) scale(0); background: var(--green); color: #fff; border: 8px solid #fff;
   font-family: 'Bebas Neue', sans-serif; font-size: 96px; padding: 10px 40px 2px; border-radius: 18px; white-space: nowrap; transition: transform .5s cubic-bezier(.3,1.8,.5,1); }
-.lc-alarm[data-kind="allclear"] .strobe, .lc-alarm[data-kind="allclear"] .beam, .lc-alarm[data-kind="allclear"] .run { display: none; }
+.lc-alarm[data-kind="allclear"] .strobe, .lc-alarm[data-kind="allclear"] .beam { display: none; }
 .lc-alarm.on[data-kind="allclear"] .clear { transform: translate(-50%, 0) scale(1); }
 
 .lc-unmute { position: absolute; right: 24px; top: 24px; font: 600 18px 'DM Sans', sans-serif; background: #000c; color: #fff; padding: 10px 16px; border-radius: 8px; display: none; }
