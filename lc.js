@@ -20,7 +20,7 @@ window.LC = (() => {
     label: 'LOCKOUT CLOCK',
     lockedLabel: 'LOCKED OUT FOR',
     trackerLabel: 'MLB LOCKOUT TRACKER',
-    trackerSub: 'OF THE LOCKOUT',
+    trackerSub: 'LOCKED OUT',
     autoFire: true,
     finalBeeps: true,
     voice: 'rec:fred',
@@ -196,8 +196,8 @@ window.LC = (() => {
         </div>
         <div class="lc-deal">BASEBALL IS SAVED</div>
         <div class="lc-day">
-          <div class="dn"><i>DAY</i><b>1</b></div>
-          <div class="dt"><span class="sub"></span><span class="hms">00:00:00</span></div>
+          <div class="dn"><b>1</b></div>
+          <div class="dt"><span class="unit">DAY</span><span class="sub"></span><span class="hms">00:00:00</span></div>
         </div>
         <div class="lc-stamp">DO NOT<br>PANIC</div>
       </div>
@@ -218,7 +218,7 @@ window.LC = (() => {
     const unmute = root.querySelector('.lc-unmute');
     const dig = Object.fromEntries([...root.querySelectorAll('.lc-digits b')].map(b => [b.dataset.k, b]));
     const labelEl = root.querySelector('.lc-label');
-    const dayN = root.querySelector('.lc-day .dn b'), daySub = root.querySelector('.lc-day .sub'), dayHms = root.querySelector('.lc-day .hms');
+    const dayUnit = root.querySelector('.lc-day .unit'), dayN = root.querySelector('.lc-day .dn b'), daySub = root.querySelector('.lc-day .sub'), dayHms = root.querySelector('.lc-day .hms');
     const audio = createAudio();
     const alarm = createAlarm({ audio, onVisual: k => { alarmEl.dataset.kind = k || ''; alarmEl.classList.toggle('on', !!k); } });
 
@@ -260,12 +260,13 @@ window.LC = (() => {
       const locked = !deal && !tracker && remain <= 0;
       const t = split(remain);
       card.classList.toggle('tracker', tracker);
-      if (tracker) { // counts from the lockout start (target); day 1 = the first 24 hours
-        const el = Math.max(0, -remain), e = split(el);
-        dayN.textContent = Math.floor(el / 86400e3) + 1;
+      if (tracker) { // counts from the lockout start (target); the first 24 hours read "1 DAY LOCKED OUT"
+        const el = Math.max(0, -remain), e = split(el), n = Math.floor(el / 86400e3) + 1;
+        dayN.textContent = n;
+        dayUnit.textContent = n === 1 ? 'DAY' : 'DAYS';
         dayHms.textContent = `${pad(e.h)}:${pad(e.m)}:${pad(e.s)}`;
         daySub.textContent = s.trackerSub;
-        labelEl.textContent = `⚠ ${s.trackerLabel} ⚠`;
+        labelEl.textContent = s.trackerLabel;
         ['deal', 'locked', 'hot', 'final', 'ten'].forEach(c => card.classList.remove(c));
         prevRemain = remain; prevTarget = s.target;
         return;

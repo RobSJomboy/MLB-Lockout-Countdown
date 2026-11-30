@@ -84,17 +84,15 @@
 .lc-card.deal .lc-label { background: #fff; }
 .lc-card.deal .lc-digits { display: none; }
 .lc-card.deal .lc-deal { display: block; }
-/* lockout day tracker */
-.lc-day { display: none; align-items: center; gap: 22px; padding: 14px 26px 18px; }
-.lc-day .dn { display: flex; flex-direction: column; align-items: center; min-width: 150px; }
-.lc-day .dn i { font-style: normal; font-family: 'DM Mono', monospace; font-size: 20px; letter-spacing: 6px; color: var(--gold); }
-.lc-day .dn b { font-weight: 400; font-size: 150px; line-height: .85; color: #ffb020; text-shadow: 0 0 16px rgba(255,176,32,.5), 0 5px 0 #000; font-variant-numeric: tabular-nums; }
-.lc-day .dt { display: flex; flex-direction: column; gap: 6px; border-left: 4px solid rgba(251,204,122,.35); padding-left: 22px; }
-.lc-day .sub { font-size: 54px; line-height: .95; color: #fff; white-space: nowrap; }
-.lc-day .hms { font-family: 'DM Mono', monospace; font-size: 34px; letter-spacing: 2px; color: var(--gold); }
+/* lockout day tracker — plain header, no caution tape */
+.lc-day { display: none; align-items: center; gap: 24px; padding: 16px 30px 20px; }
+.lc-day .dn b { display: block; font-weight: 400; font-size: 170px; line-height: .82; color: #ffb020; text-shadow: 0 0 16px rgba(255,176,32,.5), 0 5px 0 #000; font-variant-numeric: tabular-nums; }
+.lc-day .dt { display: flex; flex-direction: column; border-left: 4px solid rgba(251,204,122,.35); padding-left: 24px; }
+.lc-day .unit, .lc-day .sub { font-size: 62px; line-height: .9; color: #fff; white-space: nowrap; }
+.lc-day .hms { font-family: 'DM Mono', monospace; font-size: 26px; letter-spacing: 2px; color: var(--gold); margin-top: 8px; }
 .lc-card.tracker { background: linear-gradient(180deg, #3a0d0a, #1d0605); }
-.lc-card.tracker .lc-tape { background: repeating-linear-gradient(-45deg, var(--gold) 0 24px, var(--navy) 24px 48px); }
-.lc-card.tracker .lc-label { background: var(--gold); }
+.lc-card.tracker .lc-tape { background: var(--ink); height: 54px; border-bottom: 3px solid var(--gold); }
+.lc-card.tracker .lc-label { background: none; border: 0; color: var(--gold); font-size: 40px; letter-spacing: 3px; padding-top: 4px; }
 .lc-card.tracker .lc-digits { display: none; }
 .lc-card.tracker .lc-day { display: flex; }
 .lc-card.tracker .lc-beacon { display: none; }

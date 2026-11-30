@@ -102,7 +102,7 @@
       <label class="chk"><input type="radio" name="mode" value="deal"> Deal reached 🎉</label>
     </div>
     <button id="startTracker" style="width:100%;margin-top:10px;font:22px/1 'Bebas Neue',sans-serif;letter-spacing:1px;padding:10px 0 7px">🔒 Start the Lockout Day tracker</button>
-    <div class="pinned-now">Counts DAY 1, 2, 3… from the time above. It stays on the relay, so OBS shows the right day every time it opens.</div>
+    <div class="pinned-now">Shows “3 DAYS LOCKED OUT”, counting from the time above. It stays on the relay, so OBS shows the right day every time it opens.</div>
     <label class="chk" style="margin-top:10px"><input type="checkbox" id="show"> Clock on screen</label>
   </div>
 
@@ -129,7 +129,7 @@
   <div class="card">
     <h2>Header</h2>
     <div class="row"><div><label>Header before</label><input type="text" id="label"></div><div><label>Header after</label><input type="text" id="lockedLabel"></div></div>
-    <div class="row"><div><label>Tracker header</label><input type="text" id="trackerLabel"></div><div><label>Tracker line (next to DAY)</label><input type="text" id="trackerSub"></div></div>
+    <div class="row"><div><label>Tracker header</label><input type="text" id="trackerLabel"></div><div><label>Tracker words (after DAYS)</label><input type="text" id="trackerSub"></div></div>
   </div>
 </div>
 
@@ -151,7 +151,7 @@
 const params = new URLSearchParams(location.search);
 const HUB = LC.hubOf(params);
 const $ = id => document.getElementById(id);
-const KEY = 'mlb-lockout-control-v3';
+const KEY = 'mlb-lockout-control-v4';
 
 let S;
 try { S = { ...LC.DEFAULT, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { S = { ...LC.DEFAULT }; }
@@ -282,7 +282,8 @@ setInterval(() => {
   const r = S.target - Date.now(), t = LC.split(r), deal = S.mode === 'deal';
   if (S.mode === 'tracker') {
     const el = Math.max(0, -r), e = LC.split(el);
-    $('ro').textContent = `DAY ${Math.floor(el / 86400e3) + 1} · ${LC.pad(e.h)}:${LC.pad(e.m)}:${LC.pad(e.s)}`;
+    const n = Math.floor(el / 86400e3) + 1;
+    $('ro').textContent = `${n} ${n === 1 ? 'DAY' : 'DAYS'} ${S.trackerSub} · ${LC.pad(e.h)}:${LC.pad(e.m)}:${LC.pad(e.s)}`;
     $('ro').style.color = '#ffb020';
     $('roSub').textContent = 'LOCKOUT TRACKER · COUNTING FROM ' + LC.prettyEt(S.target);
     prev = r; prevT = S.target;
