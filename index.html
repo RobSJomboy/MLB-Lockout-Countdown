@@ -97,9 +97,12 @@
     </div>
     <label>Mode</label>
     <div class="row">
-      <label class="chk"><input type="radio" name="mode" value="auto"> Countdown → locked out</label>
+      <label class="chk"><input type="radio" name="mode" value="auto"> Countdown → counts up</label>
+      <label class="chk"><input type="radio" name="mode" value="tracker"> Lockout Day tracker</label>
       <label class="chk"><input type="radio" name="mode" value="deal"> Deal reached 🎉</label>
     </div>
+    <button id="startTracker" style="width:100%;margin-top:10px;font:22px/1 'Bebas Neue',sans-serif;letter-spacing:1px;padding:10px 0 7px">🔒 Start the Lockout Day tracker</button>
+    <div class="pinned-now">Counts DAY 1, 2, 3… from the time above. It stays on the relay, so OBS shows the right day every time it opens.</div>
     <label class="chk" style="margin-top:10px"><input type="checkbox" id="show"> Clock on screen</label>
   </div>
 
@@ -126,6 +129,7 @@
   <div class="card">
     <h2>Header</h2>
     <div class="row"><div><label>Header before</label><input type="text" id="label"></div><div><label>Header after</label><input type="text" id="lockedLabel"></div></div>
+    <div class="row"><div><label>Tracker header</label><input type="text" id="trackerLabel"></div><div><label>Tracker line (next to DAY)</label><input type="text" id="trackerSub"></div></div>
   </div>
 </div>
 
@@ -241,12 +245,16 @@ document.addEventListener('keydown', e => {
 
 // ── bind inputs ───────────────────────────────────────────────────────
 $('voice').innerHTML = LC.VOICES.map(([v, n]) => `<option value="${v}">${LC.esc(n)}</option>`).join('');
-const plain = ['label', 'lockedLabel', 'voice', 'siren', 'audioOn', 'script'];
+const plain = ['label', 'lockedLabel', 'trackerLabel', 'trackerSub', 'voice', 'siren', 'audioOn', 'script'];
 plain.forEach(k => $(k).addEventListener('input', () => { S[k] = $(k).value; changed(); }));
 ['x', 'y', 'scale', 'volume'].forEach(k => $(k).addEventListener('input', () => { S[k] = +$(k).value; changed(); }));
 ['autoFire', 'finalBeeps', 'show'].forEach(k => $(k).addEventListener('change', () => { S[k] = $(k).checked; changed(true); }));
 document.querySelectorAll('[name=mode]').forEach(r => r.addEventListener('change', () => { S.mode = r.value; changed(true); }));
 $('target').addEventListener('change', () => { const v = $('target').value; if (v) { S.target = LC.etToMs(v); changed(true); } });
+$('startTracker').onclick = () => {
+  if (S.target > Date.now() && !confirm('The lockout start time is still in the future, so the tracker will sit on DAY 1 · 00:00:00 until then. Start it anyway?')) return;
+  S.mode = 'tracker'; changed(true);
+};
 $('resetTarget').onclick = () => { S.target = LC.TARGET_DEFAULT; S.mode = 'auto'; changed(true); };
 $('test15').onclick = () => { S.target = Date.now() + 15000; S.mode = 'auto'; changed(true); };
 $('test70').onclick = () => { S.target = Date.now() + 70000; S.mode = 'auto'; changed(true); };
@@ -272,6 +280,14 @@ function syncUi() {
 let prev = null, prevT = null;
 setInterval(() => {
   const r = S.target - Date.now(), t = LC.split(r), deal = S.mode === 'deal';
+  if (S.mode === 'tracker') {
+    const el = Math.max(0, -r), e = LC.split(el);
+    $('ro').textContent = `DAY ${Math.floor(el / 86400e3) + 1} · ${LC.pad(e.h)}:${LC.pad(e.m)}:${LC.pad(e.s)}`;
+    $('ro').style.color = '#ffb020';
+    $('roSub').textContent = 'LOCKOUT TRACKER · COUNTING FROM ' + LC.prettyEt(S.target);
+    prev = r; prevT = S.target;
+    return;
+  }
   $('ro').textContent = deal ? 'DEAL REACHED 🎉' : `${r <= 0 ? '+' : ''}${t.d}d ${LC.pad(t.h)}:${LC.pad(t.m)}:${LC.pad(t.s)}`;
   $('ro').style.color = deal ? 'var(--green)' : r <= 0 ? '#ffb020' : 'var(--red)';
   $('roSub').textContent = deal ? '' : (r <= 0 ? 'LOCKED OUT SINCE ' : 'UNTIL ') + LC.prettyEt(S.target);
